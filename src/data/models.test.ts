@@ -35,7 +35,7 @@ describe("model catalog", () => {
   });
 
   it("looks up models by id", () => {
-    expect(getModel("gpt-5.6-terra")?.provider).toBe("openai");
+    expect(getModel("gpt-6.1-terra")?.provider).toBe("openai");
     expect(getModel("does-not-exist")).toBeUndefined();
   });
 });

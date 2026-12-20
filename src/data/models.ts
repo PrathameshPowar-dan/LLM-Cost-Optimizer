@@ -1,4 +1,4 @@
-import type { Provider, TaskType } from "@/types/workload";
+import { TASK_TYPES, type Provider, type TaskType } from "@/types/workload";
 
 export type QualityTier = "frontier" | "strong" | "basic";
 export type ModelSize = "flagship" | "mid" | "small";
@@ -22,6 +22,11 @@ export interface LongContextPricing {
   cache: CachePricing | null;
 }
 
+export interface Benchmark {
+  intelligenceIndex: number | null;
+  sourceUrl: string;
+}
+
 export interface ModelSpec {
   id: string;
   provider: Provider;
@@ -32,6 +37,7 @@ export interface ModelSpec {
   cache: CachePricing | null;
   batch: BatchPricing | null;
   longContext?: LongContextPricing;
+  benchmark: Benchmark;
   qualityTiers: Record<TaskType, QualityTier>;
   pricingSourceUrl: string;
   priceCheckedOn: string;
@@ -76,29 +82,51 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
   },
 };
 
-const CHECKED_ON = "2026-12-20";
+export const CHECKED_ON = "2026-12-20";
+
+export const EASY_TASKS: readonly TaskType[] = ["classification_extraction", "summarisation"];
+
+export const TIER_THRESHOLDS = {
+  general: { frontier: 50, strong: 30 },
+  easy: { frontier: 40, strong: 20 },
+} as const;
+
+function tierFor(index: number | null, task: TaskType): QualityTier {
+  if (index === null) return "basic";
+  const bar = EASY_TASKS.includes(task) ? TIER_THRESHOLDS.easy : TIER_THRESHOLDS.general;
+  if (index >= bar.frontier) return "frontier";
+  if (index >= bar.strong) return "strong";
+  return "basic";
+}
+
+export function tiersFromIndex(
+  index: number | null,
+  overrides: Partial<Record<TaskType, QualityTier>> = {},
+): Record<TaskType, QualityTier> {
+  const tiers = Object.fromEntries(TASK_TYPES.map((task) => [task, tierFor(index, task)])) as Record<
+    TaskType,
+    QualityTier
+  >;
+  return { ...tiers, ...overrides };
+}
 
 const HALF_PRICE_BATCH: BatchPricing = { discount: 0.5, stacksWithCache: true, label: "batch" };
 const HALF_PRICE_BATCH_NO_STACK: BatchPricing = { discount: 0.5, stacksWithCache: false, label: "batch" };
 const DEEPSEEK_OFF_PEAK: BatchPricing = { discount: 0.5, stacksWithCache: true, label: "off-peak" };
 
-function tiers(
-  base: QualityTier,
-  overrides: Partial<Record<TaskType, QualityTier>> = {},
-): Record<TaskType, QualityTier> {
-  return {
-    chat: base,
-    classification_extraction: base,
-    summarisation: base,
-    code_generation: base,
-    rag_qa: base,
-    agentic_multistep: base,
-    ...overrides,
-  };
-}
+const AA = "https://artificialanalysis.ai/models";
 
-function model(spec: Omit<ModelSpec, "pricingSourceUrl" | "priceCheckedOn">): ModelSpec {
-  return { ...spec, pricingSourceUrl: PROVIDER_INFO[spec.provider].pricingUrl, priceCheckedOn: CHECKED_ON };
+type ModelInput = Omit<ModelSpec, "pricingSourceUrl" | "priceCheckedOn" | "qualityTiers"> & {
+  tierOverrides?: Partial<Record<TaskType, QualityTier>>;
+};
+
+function model({ tierOverrides, ...spec }: ModelInput): ModelSpec {
+  return {
+    ...spec,
+    qualityTiers: tiersFromIndex(spec.benchmark.intelligenceIndex, tierOverrides),
+    pricingSourceUrl: PROVIDER_INFO[spec.provider].pricingUrl,
+    priceCheckedOn: CHECKED_ON,
+  };
 }
 
 export const MODELS: readonly ModelSpec[] = [
@@ -109,48 +137,66 @@ export const MODELS: readonly ModelSpec[] = [
     size: "flagship",
     inputPerMTok: 8,
     outputPerMTok: 40,
-    cache: { writePerMTok: 8, readPerMTok: 0.4 },
-    batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("frontier"),
-  }),
-  model({
-    id: "gpt-5.6-sol",
-    provider: "openai",
-    displayName: "GPT-5.6 Sol",
-    size: "flagship",
-    inputPerMTok: 5,
-    outputPerMTok: 30,
-    cache: { writePerMTok: 5, readPerMTok: 0.5 },
+    cache: { writePerMTok: 10, readPerMTok: 0.4 },
     batch: HALF_PRICE_BATCH,
     longContext: {
       aboveInputTokens: 272_000,
-      inputPerMTok: 10,
-      outputPerMTok: 45,
-      cache: { writePerMTok: 10, readPerMTok: 1 },
+      inputPerMTok: 16,
+      outputPerMTok: 60,
+      cache: { writePerMTok: 20, readPerMTok: 0.8 },
     },
-    qualityTiers: tiers("frontier"),
+    benchmark: { intelligenceIndex: 61, sourceUrl: "https://artificialanalysis.ai/leaderboards/models" },
   }),
   model({
-    id: "gpt-5.6-terra",
+    id: "gpt-6.2-sol",
     provider: "openai",
-    displayName: "GPT-5.6 Terra",
+    displayName: "GPT-6.2 Sol",
     size: "mid",
     inputPerMTok: 2,
-    outputPerMTok: 12,
-    cache: { writePerMTok: 2, readPerMTok: 0.2 },
+    outputPerMTok: 10,
+    cache: { writePerMTok: 2.5, readPerMTok: 0.1 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("strong"),
+    longContext: {
+      aboveInputTokens: 272_000,
+      inputPerMTok: 4,
+      outputPerMTok: 15,
+      cache: { writePerMTok: 5, readPerMTok: 0.2 },
+    },
+    benchmark: { intelligenceIndex: 54, sourceUrl: `${AA}/gpt-6-2-sol` },
   }),
   model({
-    id: "gpt-5.6-luna",
+    id: "gpt-6.1-terra",
     provider: "openai",
-    displayName: "GPT-5.6 Luna",
-    size: "small",
-    inputPerMTok: 0.2,
-    outputPerMTok: 1.2,
-    cache: { writePerMTok: 0.2, readPerMTok: 0.02 },
+    displayName: "GPT-6.1 Terra",
+    size: "mid",
+    inputPerMTok: 1,
+    outputPerMTok: 5,
+    cache: { writePerMTok: 1.25, readPerMTok: 0.05 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
+    longContext: {
+      aboveInputTokens: 272_000,
+      inputPerMTok: 2,
+      outputPerMTok: 7.5,
+      cache: { writePerMTok: 2.5, readPerMTok: 0.1 },
+    },
+    benchmark: { intelligenceIndex: 47, sourceUrl: `${AA}/gpt-6-1-terra` },
+  }),
+  model({
+    id: "gpt-6-luna",
+    provider: "openai",
+    displayName: "GPT-6 Luna",
+    size: "small",
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.5,
+    cache: { writePerMTok: 0.125, readPerMTok: 0.01 },
+    batch: HALF_PRICE_BATCH,
+    longContext: {
+      aboveInputTokens: 272_000,
+      inputPerMTok: 0.2,
+      outputPerMTok: 0.75,
+      cache: { writePerMTok: 0.25, readPerMTok: 0.02 },
+    },
+    benchmark: { intelligenceIndex: 24, sourceUrl: `${AA}/gpt-6-luna` },
   }),
 
   model({
@@ -162,7 +208,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 40,
     cache: { writePerMTok: 10, readPerMTok: 0.2 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("frontier"),
+    benchmark: { intelligenceIndex: 62, sourceUrl: "https://artificialanalysis.ai/leaderboards/models" },
   }),
   model({
     id: "claude-opus-5-5",
@@ -173,7 +219,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 20,
     cache: { writePerMTok: 5, readPerMTok: 0.2 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("frontier"),
+    benchmark: { intelligenceIndex: 55, sourceUrl: "https://artificialanalysis.ai/leaderboards/models" },
   }),
   model({
     id: "claude-sonnet-5-5",
@@ -184,7 +230,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 10,
     cache: { writePerMTok: 2.5, readPerMTok: 0.1 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("frontier"),
+    benchmark: { intelligenceIndex: 52, sourceUrl: "https://artificialanalysis.ai/leaderboards/models" },
   }),
   model({
     id: "claude-haiku-5-5",
@@ -201,7 +247,7 @@ export const MODELS: readonly ModelSpec[] = [
       outputPerMTok: 2.5,
       cache: { writePerMTok: 0.625, readPerMTok: 0.05 },
     },
-    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
+    benchmark: { intelligenceIndex: 34, sourceUrl: `${AA}/claude-haiku-5-5` },
   }),
 
   model({
@@ -213,18 +259,18 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 20,
     cache: { writePerMTok: 5, readPerMTok: 0.2 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("frontier"),
+    benchmark: { intelligenceIndex: 55, sourceUrl: "https://artificialanalysis.ai/leaderboards/models" },
   }),
   model({
-    id: "gemini-3.8-flash",
+    id: "gemini-helium",
     provider: "google",
-    displayName: "Gemini 3.8 Flash",
+    displayName: "Gemini Helium",
     size: "mid",
     inputPerMTok: 1.5,
     outputPerMTok: 7.5,
-    cache: { writePerMTok: 1.5, readPerMTok: 0.15, storagePerMTokHour: 1 },
+    cache: { writePerMTok: 1.5, readPerMTok: 0.075 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("strong"),
+    benchmark: { intelligenceIndex: 55, sourceUrl: `${AA}/gemini-helium` },
   }),
   model({
     id: "gemini-3.5-flash-lite",
@@ -235,7 +281,8 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 2.5,
     cache: { writePerMTok: 0.3, readPerMTok: 0.03, storagePerMTokHour: 1 },
     batch: HALF_PRICE_BATCH,
-    qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
+    benchmark: { intelligenceIndex: null, sourceUrl: `${AA}/gemini-3-5-flash-lite` },
+    tierOverrides: { classification_extraction: "strong" },
   }),
 
   model({
@@ -247,7 +294,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 2.1,
     cache: { writePerMTok: 0.7, readPerMTok: 0.07 },
     batch: HALF_PRICE_BATCH_NO_STACK,
-    qualityTiers: tiers("strong"),
+    benchmark: { intelligenceIndex: 24, sourceUrl: `${AA}/mistral-large-4` },
   }),
   model({
     id: "mistral-small-4-0-26-03",
@@ -258,7 +305,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 0.6,
     cache: null,
     batch: HALF_PRICE_BATCH_NO_STACK,
-    qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
+    benchmark: { intelligenceIndex: null, sourceUrl: `${AA}/mistral-small-4` },
   }),
   model({
     id: "ministral-3-3b-25-12",
@@ -269,7 +316,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 0.1,
     cache: null,
     batch: HALF_PRICE_BATCH_NO_STACK,
-    qualityTiers: tiers("basic"),
+    benchmark: { intelligenceIndex: null, sourceUrl: `${AA}/ministral-3-3b` },
   }),
 
   model({
@@ -281,7 +328,15 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 3.96,
     cache: { writePerMTok: 1.32, readPerMTok: 0.044 },
     batch: DEEPSEEK_OFF_PEAK,
-    qualityTiers: tiers("strong"),
+    benchmark: { intelligenceIndex: null, sourceUrl: "https://arena.ai/leaderboard/text" },
+    tierOverrides: {
+      chat: "strong",
+      classification_extraction: "strong",
+      summarisation: "strong",
+      code_generation: "strong",
+      rag_qa: "strong",
+      agentic_multistep: "strong",
+    },
   }),
   model({
     id: "deepseek-flash",
@@ -292,7 +347,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 1.2,
     cache: { writePerMTok: 0.3, readPerMTok: 0.006 },
     batch: DEEPSEEK_OFF_PEAK,
-    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
+    benchmark: { intelligenceIndex: 38, sourceUrl: `${AA}/deepseek-v4-1-flash` },
   }),
 
   model({
@@ -304,7 +359,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 0.71,
     cache: { writePerMTok: 0.33, readPerMTok: 0.165 },
     batch: HALF_PRICE_BATCH_NO_STACK,
-    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
+    benchmark: { intelligenceIndex: null, sourceUrl: `${AA}/gpt-oss-120b` },
   }),
   model({
     id: "openai/gpt-oss-20b",
@@ -315,7 +370,7 @@ export const MODELS: readonly ModelSpec[] = [
     outputPerMTok: 0.36,
     cache: { writePerMTok: 0.17, readPerMTok: 0.085 },
     batch: HALF_PRICE_BATCH_NO_STACK,
-    qualityTiers: tiers("basic", { classification_extraction: "strong" }),
+    benchmark: { intelligenceIndex: null, sourceUrl: `${AA}/gpt-oss-20b` },
   }),
 ];
 

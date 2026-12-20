@@ -35,12 +35,12 @@ describe("cost engine", () => {
 
   it("keeps frontier lines on a frontier model and routes only the assumed easy share", () => {
     const result = analyzeLine(line());
-    expect(result.recommendedModelId).toBe("claude-sonnet-5-5");
+    expect(result.recommendedModelId).toBe("gemini-helium");
     expect(result.recommendedTier).toBe("frontier");
     expect(result.routing).toEqual({ modelId: "claude-haiku-5-5", displayName: "Claude Haiku 5.5", share: 0.3 });
-    expect(result.levers.downgrade).toBeCloseTo(70, 10);
-    expect(result.levers.routing).toBeCloseTo(19.95, 10);
-    expect(result.optimizedMonthly).toBeCloseTo(50.05, 10);
+    expect(result.levers.downgrade).toBeCloseTo(87.5, 10);
+    expect(result.levers.routing).toBeCloseTo(14.7, 10);
+    expect(result.optimizedMonthly).toBeCloseTo(37.8, 10);
   });
 
   it("downgrades a good-enough classification job to the cheapest strong-tier model", () => {
@@ -48,11 +48,21 @@ describe("cost engine", () => {
       line({ taskType: "classification_extraction", qualityRequirement: "good_enough", monthlyRequests: 200_000, avgInputTokens: 500, avgOutputTokens: 20 }),
     );
     expect(result.currentMonthly).toBeCloseTo(480, 10);
-    expect(result.recommendedModelId).toBe("claude-haiku-5-5");
+    expect(["strong", "frontier"]).toContain(result.recommendedTier);
     expect(result.routing).toBeNull();
     expect(result.levers.downgrade).toBeCloseTo(468, 10);
+    expect(result.optimizedMonthly).toBeCloseTo(12, 10);
     expect(result.options).toHaveLength(3);
-    expect(result.options[0].modelId).toBe("claude-haiku-5-5");
+    expect(result.options[0].modelId).toBe(result.recommendedModelId);
+    expect(result.options.every((o) => o.tier !== "basic")).toBe(true);
+  });
+
+  it("derives tiers from the benchmark index with a lower bar for easy tasks", () => {
+    const luna = model("gpt-6-luna");
+    expect(luna.qualityTiers.chat).toBe("basic");
+    expect(luna.qualityTiers.classification_extraction).toBe("strong");
+    expect(model("gpt-6.2-sol").qualityTiers.code_generation).toBe("frontier");
+    expect(model("openai/gpt-oss-20b").qualityTiers.classification_extraction).toBe("basic");
   });
 
   it("applies caching to the target model only, so levers are not double-counted", () => {
