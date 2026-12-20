@@ -8,11 +8,11 @@ describe("model catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("covers every provider with a flagship and a mid-tier model", () => {
+  it("covers every provider with a flagship and a smallest model", () => {
     for (const provider of PROVIDERS) {
       const sizes = new Set(MODELS.filter((m) => m.provider === provider).map((m) => m.size));
       expect(sizes.has("flagship"), `${provider} flagship`).toBe(true);
-      expect(sizes.has("mid"), `${provider} mid`).toBe(true);
+      expect(sizes.has("small"), `${provider} small`).toBe(true);
     }
   });
 
@@ -23,9 +23,9 @@ describe("model catalog", () => {
       if (m.cache) {
         expect(m.cache.readPerMTok).toBeLessThan(m.inputPerMTok);
       }
-      if (m.batchDiscount !== null) {
-        expect(m.batchDiscount).toBeGreaterThan(0);
-        expect(m.batchDiscount).toBeLessThan(1);
+      if (m.batch) {
+        expect(m.batch.discount).toBeGreaterThan(0);
+        expect(m.batch.discount).toBeLessThan(1);
       }
       for (const task of TASK_TYPES) {
         expect(m.qualityTiers[task]).toBeDefined();
@@ -35,7 +35,7 @@ describe("model catalog", () => {
   });
 
   it("looks up models by id", () => {
-    expect(getModel("gpt-5")?.provider).toBe("openai");
+    expect(getModel("gpt-5.6-terra")?.provider).toBe("openai");
     expect(getModel("does-not-exist")).toBeUndefined();
   });
 });

@@ -6,6 +6,20 @@ export type ModelSize = "flagship" | "mid" | "small";
 export interface CachePricing {
   writePerMTok: number;
   readPerMTok: number;
+  storagePerMTokHour?: number;
+}
+
+export interface BatchPricing {
+  discount: number;
+  stacksWithCache: boolean;
+  label: "batch" | "off-peak";
+}
+
+export interface LongContextPricing {
+  aboveInputTokens: number;
+  inputPerMTok: number;
+  outputPerMTok: number;
+  cache: CachePricing | null;
 }
 
 export interface ModelSpec {
@@ -16,10 +30,11 @@ export interface ModelSpec {
   inputPerMTok: number;
   outputPerMTok: number;
   cache: CachePricing | null;
-  batchDiscount: number | null;
+  batch: BatchPricing | null;
+  longContext?: LongContextPricing;
   qualityTiers: Record<TaskType, QualityTier>;
   pricingSourceUrl: string;
-  priceCheckedOn: string | null;
+  priceCheckedOn: string;
 }
 
 export interface ProviderInfo {
@@ -32,7 +47,7 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
   openai: {
     id: "openai",
     displayName: "OpenAI",
-    pricingUrl: "https://openai.com/api/pricing/",
+    pricingUrl: "https://developers.openai.com/api/docs/pricing",
   },
   anthropic: {
     id: "anthropic",
@@ -42,12 +57,12 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
   google: {
     id: "google",
     displayName: "Google Gemini",
-    pricingUrl: "https://ai.google.dev/gemini-api/docs/pricing",
+    pricingUrl: "https://aistudio.google.com/docs/pricing",
   },
   mistral: {
     id: "mistral",
     displayName: "Mistral",
-    pricingUrl: "https://mistral.ai/pricing#api-pricing",
+    pricingUrl: "https://docs.mistral.ai/inference/pricing",
   },
   deepseek: {
     id: "deepseek",
@@ -56,10 +71,16 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
   },
   groq: {
     id: "groq",
-    displayName: "Llama on Groq",
-    pricingUrl: "https://groq.com/pricing",
+    displayName: "Groq (open-weight)",
+    pricingUrl: "https://console.groq.com/docs/models",
   },
 };
+
+const CHECKED_ON = "2026-12-20";
+
+const HALF_PRICE_BATCH: BatchPricing = { discount: 0.5, stacksWithCache: true, label: "batch" };
+const HALF_PRICE_BATCH_NO_STACK: BatchPricing = { discount: 0.5, stacksWithCache: false, label: "batch" };
+const DEEPSEEK_OFF_PEAK: BatchPricing = { discount: 0.5, stacksWithCache: true, label: "off-peak" };
 
 function tiers(
   base: QualityTier,
@@ -76,54 +97,63 @@ function tiers(
   };
 }
 
-const BATCH_HALF_PRICE = 0.5;
+function model(spec: Omit<ModelSpec, "pricingSourceUrl" | "priceCheckedOn">): ModelSpec {
+  return { ...spec, pricingSourceUrl: PROVIDER_INFO[spec.provider].pricingUrl, priceCheckedOn: CHECKED_ON };
+}
 
 export const MODELS: readonly ModelSpec[] = [
-  // TODO: verify live price
-  {
-    id: "gpt-5",
+  model({
+    id: "gpt-6.3-astra",
     provider: "openai",
-    displayName: "GPT-5",
+    displayName: "GPT-6.3 Astra",
     size: "flagship",
-    inputPerMTok: 1.25,
-    outputPerMTok: 10,
-    cache: { writePerMTok: 1.25, readPerMTok: 0.125 },
-    batchDiscount: BATCH_HALF_PRICE,
+    inputPerMTok: 8,
+    outputPerMTok: 40,
+    cache: { writePerMTok: 8, readPerMTok: 0.4 },
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("frontier"),
-    pricingSourceUrl: PROVIDER_INFO.openai.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "gpt-5-mini",
+  }),
+  model({
+    id: "gpt-5.6-sol",
     provider: "openai",
-    displayName: "GPT-5 mini",
+    displayName: "GPT-5.6 Sol",
+    size: "flagship",
+    inputPerMTok: 5,
+    outputPerMTok: 30,
+    cache: { writePerMTok: 5, readPerMTok: 0.5 },
+    batch: HALF_PRICE_BATCH,
+    longContext: {
+      aboveInputTokens: 272_000,
+      inputPerMTok: 10,
+      outputPerMTok: 45,
+      cache: { writePerMTok: 10, readPerMTok: 1 },
+    },
+    qualityTiers: tiers("frontier"),
+  }),
+  model({
+    id: "gpt-5.6-terra",
+    provider: "openai",
+    displayName: "GPT-5.6 Terra",
     size: "mid",
-    inputPerMTok: 0.25,
-    outputPerMTok: 2,
-    cache: { writePerMTok: 0.25, readPerMTok: 0.025 },
-    batchDiscount: BATCH_HALF_PRICE,
+    inputPerMTok: 2,
+    outputPerMTok: 12,
+    cache: { writePerMTok: 2, readPerMTok: 0.2 },
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("strong"),
-    pricingSourceUrl: PROVIDER_INFO.openai.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "gpt-5-nano",
+  }),
+  model({
+    id: "gpt-5.6-luna",
     provider: "openai",
-    displayName: "GPT-5 nano",
+    displayName: "GPT-5.6 Luna",
     size: "small",
-    inputPerMTok: 0.05,
-    outputPerMTok: 0.4,
-    cache: { writePerMTok: 0.05, readPerMTok: 0.005 },
-    batchDiscount: BATCH_HALF_PRICE,
+    inputPerMTok: 0.2,
+    outputPerMTok: 1.2,
+    cache: { writePerMTok: 0.2, readPerMTok: 0.02 },
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
-    pricingSourceUrl: PROVIDER_INFO.openai.pricingUrl,
-    priceCheckedOn: null,
-  },
+  }),
 
-  // TODO: verify live price
-  {
+  model({
     id: "claude-fable-5-2",
     provider: "anthropic",
     displayName: "Claude Fable 5.2",
@@ -131,13 +161,10 @@ export const MODELS: readonly ModelSpec[] = [
     inputPerMTok: 8,
     outputPerMTok: 40,
     cache: { writePerMTok: 10, readPerMTok: 0.2 },
-    batchDiscount: BATCH_HALF_PRICE,
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("frontier"),
-    pricingSourceUrl: PROVIDER_INFO.anthropic.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
+  }),
+  model({
     id: "claude-opus-5-5",
     provider: "anthropic",
     displayName: "Claude Opus 5.5",
@@ -145,13 +172,10 @@ export const MODELS: readonly ModelSpec[] = [
     inputPerMTok: 4,
     outputPerMTok: 20,
     cache: { writePerMTok: 5, readPerMTok: 0.2 },
-    batchDiscount: BATCH_HALF_PRICE,
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("frontier"),
-    pricingSourceUrl: PROVIDER_INFO.anthropic.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
+  }),
+  model({
     id: "claude-sonnet-5-5",
     provider: "anthropic",
     displayName: "Claude Sonnet 5.5",
@@ -159,13 +183,10 @@ export const MODELS: readonly ModelSpec[] = [
     inputPerMTok: 2,
     outputPerMTok: 10,
     cache: { writePerMTok: 2.5, readPerMTok: 0.1 },
-    batchDiscount: BATCH_HALF_PRICE,
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("frontier"),
-    pricingSourceUrl: PROVIDER_INFO.anthropic.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price (prompts <=100K tokens; cache write/read assumed 1.25x / 0.1x of input)
-  {
+  }),
+  model({
     id: "claude-haiku-5-5",
     provider: "anthropic",
     displayName: "Claude Haiku 5.5",
@@ -173,169 +194,129 @@ export const MODELS: readonly ModelSpec[] = [
     inputPerMTok: 0.1,
     outputPerMTok: 0.5,
     cache: { writePerMTok: 0.125, readPerMTok: 0.01 },
-    batchDiscount: BATCH_HALF_PRICE,
+    batch: HALF_PRICE_BATCH,
+    longContext: {
+      aboveInputTokens: 100_000,
+      inputPerMTok: 0.5,
+      outputPerMTok: 2.5,
+      cache: { writePerMTok: 0.625, readPerMTok: 0.05 },
+    },
     qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
-    pricingSourceUrl: PROVIDER_INFO.anthropic.pricingUrl,
-    priceCheckedOn: null,
-  },
+  }),
 
-  // TODO: verify live price (prompts <=200K tokens; newer Gemini generations may have replaced this lineup)
-  {
-    id: "gemini-3-pro",
+  model({
+    id: "gemini-4-carbon",
     provider: "google",
-    displayName: "Gemini 3 Pro",
+    displayName: "Gemini 4 Carbon",
     size: "flagship",
-    inputPerMTok: 2,
-    outputPerMTok: 12,
-    cache: { writePerMTok: 2, readPerMTok: 0.2 },
-    batchDiscount: BATCH_HALF_PRICE,
+    inputPerMTok: 4,
+    outputPerMTok: 20,
+    cache: { writePerMTok: 5, readPerMTok: 0.2 },
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("frontier"),
-    pricingSourceUrl: PROVIDER_INFO.google.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "gemini-2.5-flash",
+  }),
+  model({
+    id: "gemini-3.8-flash",
     provider: "google",
-    displayName: "Gemini 2.5 Flash",
+    displayName: "Gemini 3.8 Flash",
     size: "mid",
+    inputPerMTok: 1.5,
+    outputPerMTok: 7.5,
+    cache: { writePerMTok: 1.5, readPerMTok: 0.15, storagePerMTokHour: 1 },
+    batch: HALF_PRICE_BATCH,
+    qualityTiers: tiers("strong"),
+  }),
+  model({
+    id: "gemini-3.5-flash-lite",
+    provider: "google",
+    displayName: "Gemini 3.5 Flash-Lite",
+    size: "small",
     inputPerMTok: 0.3,
     outputPerMTok: 2.5,
-    cache: { writePerMTok: 0.3, readPerMTok: 0.03 },
-    batchDiscount: BATCH_HALF_PRICE,
-    qualityTiers: tiers("strong"),
-    pricingSourceUrl: PROVIDER_INFO.google.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "gemini-2.5-flash-lite",
-    provider: "google",
-    displayName: "Gemini 2.5 Flash-Lite",
-    size: "small",
-    inputPerMTok: 0.1,
-    outputPerMTok: 0.4,
-    cache: { writePerMTok: 0.1, readPerMTok: 0.01 },
-    batchDiscount: BATCH_HALF_PRICE,
+    cache: { writePerMTok: 0.3, readPerMTok: 0.03, storagePerMTokHour: 1 },
+    batch: HALF_PRICE_BATCH,
     qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
-    pricingSourceUrl: PROVIDER_INFO.google.pricingUrl,
-    priceCheckedOn: null,
-  },
+  }),
 
-  // TODO: verify live price
-  {
-    id: "mistral-large-latest",
+  model({
+    id: "mistral-large-4-0",
     provider: "mistral",
-    displayName: "Mistral Large 3",
+    displayName: "Mistral Large 4",
     size: "flagship",
-    inputPerMTok: 0.5,
-    outputPerMTok: 1.5,
-    cache: null,
-    batchDiscount: BATCH_HALF_PRICE,
+    inputPerMTok: 0.7,
+    outputPerMTok: 2.1,
+    cache: { writePerMTok: 0.7, readPerMTok: 0.07 },
+    batch: HALF_PRICE_BATCH_NO_STACK,
     qualityTiers: tiers("strong"),
-    pricingSourceUrl: PROVIDER_INFO.mistral.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "mistral-medium-latest",
+  }),
+  model({
+    id: "mistral-small-4-0-26-03",
     provider: "mistral",
-    displayName: "Mistral Medium 3.1",
+    displayName: "Mistral Small 4",
     size: "mid",
-    inputPerMTok: 0.4,
-    outputPerMTok: 2,
-    cache: null,
-    batchDiscount: BATCH_HALF_PRICE,
-    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
-    pricingSourceUrl: PROVIDER_INFO.mistral.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "mistral-small-latest",
-    provider: "mistral",
-    displayName: "Mistral Small 3.2",
-    size: "small",
-    inputPerMTok: 0.1,
-    outputPerMTok: 0.3,
-    cache: null,
-    batchDiscount: BATCH_HALF_PRICE,
-    qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
-    pricingSourceUrl: PROVIDER_INFO.mistral.pricingUrl,
-    priceCheckedOn: null,
-  },
-
-  // TODO: verify live price (cache write billed at the normal cache-miss input rate)
-  {
-    id: "deepseek-reasoner",
-    provider: "deepseek",
-    displayName: "DeepSeek V3.2 (thinking)",
-    size: "flagship",
-    inputPerMTok: 0.28,
-    outputPerMTok: 0.42,
-    cache: { writePerMTok: 0.28, readPerMTok: 0.028 },
-    batchDiscount: null,
-    qualityTiers: tiers("strong", { code_generation: "frontier" }),
-    pricingSourceUrl: PROVIDER_INFO.deepseek.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "deepseek-chat",
-    provider: "deepseek",
-    displayName: "DeepSeek V3.2",
-    size: "mid",
-    inputPerMTok: 0.28,
-    outputPerMTok: 0.42,
-    cache: { writePerMTok: 0.28, readPerMTok: 0.028 },
-    batchDiscount: null,
-    qualityTiers: tiers("strong"),
-    pricingSourceUrl: PROVIDER_INFO.deepseek.pricingUrl,
-    priceCheckedOn: null,
-  },
-
-  // TODO: verify live price
-  {
-    id: "meta-llama/llama-4-maverick-17b-128e-instruct",
-    provider: "groq",
-    displayName: "Llama 4 Maverick",
-    size: "flagship",
-    inputPerMTok: 0.2,
+    inputPerMTok: 0.15,
     outputPerMTok: 0.6,
     cache: null,
-    batchDiscount: BATCH_HALF_PRICE,
-    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
-    pricingSourceUrl: PROVIDER_INFO.groq.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "llama-3.3-70b-versatile",
-    provider: "groq",
-    displayName: "Llama 3.3 70B",
-    size: "mid",
-    inputPerMTok: 0.59,
-    outputPerMTok: 0.79,
-    cache: null,
-    batchDiscount: BATCH_HALF_PRICE,
-    qualityTiers: tiers("strong", { code_generation: "basic", agentic_multistep: "basic" }),
-    pricingSourceUrl: PROVIDER_INFO.groq.pricingUrl,
-    priceCheckedOn: null,
-  },
-  // TODO: verify live price
-  {
-    id: "llama-3.1-8b-instant",
-    provider: "groq",
-    displayName: "Llama 3.1 8B",
+    batch: HALF_PRICE_BATCH_NO_STACK,
+    qualityTiers: tiers("basic", { classification_extraction: "strong", summarisation: "strong" }),
+  }),
+  model({
+    id: "ministral-3-3b-25-12",
+    provider: "mistral",
+    displayName: "Ministral 3 (3B)",
     size: "small",
-    inputPerMTok: 0.05,
-    outputPerMTok: 0.08,
+    inputPerMTok: 0.1,
+    outputPerMTok: 0.1,
     cache: null,
-    batchDiscount: BATCH_HALF_PRICE,
+    batch: HALF_PRICE_BATCH_NO_STACK,
     qualityTiers: tiers("basic"),
-    pricingSourceUrl: PROVIDER_INFO.groq.pricingUrl,
-    priceCheckedOn: null,
-  },
+  }),
+
+  model({
+    id: "deepseek-v4-pro",
+    provider: "deepseek",
+    displayName: "DeepSeek V4 Pro",
+    size: "flagship",
+    inputPerMTok: 1.32,
+    outputPerMTok: 3.96,
+    cache: { writePerMTok: 1.32, readPerMTok: 0.044 },
+    batch: DEEPSEEK_OFF_PEAK,
+    qualityTiers: tiers("strong"),
+  }),
+  model({
+    id: "deepseek-flash",
+    provider: "deepseek",
+    displayName: "DeepSeek V4.1 Flash",
+    size: "small",
+    inputPerMTok: 0.3,
+    outputPerMTok: 1.2,
+    cache: { writePerMTok: 0.3, readPerMTok: 0.006 },
+    batch: DEEPSEEK_OFF_PEAK,
+    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
+  }),
+
+  model({
+    id: "openai/gpt-oss-120b",
+    provider: "groq",
+    displayName: "gpt-oss-120b on Groq",
+    size: "flagship",
+    inputPerMTok: 0.33,
+    outputPerMTok: 0.71,
+    cache: { writePerMTok: 0.33, readPerMTok: 0.165 },
+    batch: HALF_PRICE_BATCH_NO_STACK,
+    qualityTiers: tiers("strong", { agentic_multistep: "basic" }),
+  }),
+  model({
+    id: "openai/gpt-oss-20b",
+    provider: "groq",
+    displayName: "gpt-oss-20b on Groq",
+    size: "small",
+    inputPerMTok: 0.17,
+    outputPerMTok: 0.36,
+    cache: { writePerMTok: 0.17, readPerMTok: 0.085 },
+    batch: HALF_PRICE_BATCH_NO_STACK,
+    qualityTiers: tiers("basic", { classification_extraction: "strong" }),
+  }),
 ];
 
 const MODELS_BY_ID = new Map(MODELS.map((m) => [m.id, m]));
