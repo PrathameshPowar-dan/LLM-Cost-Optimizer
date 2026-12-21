@@ -32,6 +32,15 @@ model Lead {
   @@index([email])
 }
 
+model RateLimitBucket {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
 model DailyUsage {
   date          DateTime @id @db.Date
   totalSpendUsd Decimal  @default(0) @db.Decimal(10, 6)
