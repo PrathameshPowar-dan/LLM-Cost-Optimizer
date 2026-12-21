@@ -26,3 +26,17 @@
 - DeepSeek list prices use the peak rate, and off-peak counts as its "batch" lever.
 - Routing assumes a fixed "easy" share per task type (30% chat/RAG/summarisation, 50% classification, 20% code, 10% agentic). It only applies to "must stay frontier" lines, because for the other requirements a full downgrade already captures the easy traffic.
 - Models with no published benchmark score are placed in the basic tier rather than guessed.
+
+## Day 3 — 2026-12-21
+**Hours worked:** TODO
+**Shipped today:** The plain-English intake, end to end against the real Gemini API and Neon database. `POST /api/intake` validates input length, applies a per-IP rate limit stored in Postgres, reserves the worst-case cost against the $4.50 daily cap in one atomic `UPDATE`, calls `gemini-3.5-flash-lite` with JSON-Schema structured output, a 10 s timeout and no retries, settles the reservation to the real token cost, then validates the output with Zod. Every failure (rate limit, cap, timeout, 503, bad JSON, off-topic text) returns a clear message and leaves the manual form ready. Created the first database migration. Wrote PROMPTS.md and a first draft of ARCHITECTURE.md. 35 tests pass, 14 of them new for intake.
+**Learned:** Gemini's structured output rejects schemas with min/max bounds on numbers ("too many states for serving"), so the schema sent to Gemini only constrains shape and Zod enforces bounds afterwards. The SDK retries up to 5 times by default, and each retry is billed without passing through the spend cap, so retries are off. Asking the model which fields it *inferred* under-reports guesses. Asking which it was *told*, then checking in code that those numbers appear in the user's text, fails safe.
+**Stuck on:** The first real call failed with only a generic "unavailable" message because errors were swallowed. I added an error hook that logs to the server to find the schema problem. Also hit a real Gemini 503 ("high demand") mid-testing; the fallback handled it, but it showed that fallback isn't a rare edge case.
+**Tomorrow:** The workload form (manual entry, review of extracted lines with inferred values highlighted, saved across reloads) and the results page: headline numbers, per-line breakdown, top-3 options, lever chart, and honest handling of savings under $50 or over $1,000. LANDING_COPY.md.
+
+**Assumptions made today:**
+- A "chat" is about 4 model calls and an agent task about 8, because bills count calls, not conversations. Shown to the user as inferred.
+- A volume with no time period ("a nightly job that tags 200k tickets") is read as per month, not per run. Reading it per run would inflate savings 30×.
+- Older or vague model names ("GPT-4-class") map to the provider's current model of the same size (mini/lite → small, pro/opus → flagship, otherwise mid), always marked inferred, with the user's wording kept.
+- Rate limit is 10 intake calls per IP per hour, keyed by a SHA-256 of `x-forwarded-for`, which Vercel sets itself and clients can't spoof there.
+- A timed-out call keeps its full reservation against the cap, because Google may still bill it.

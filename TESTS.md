@@ -9,9 +9,10 @@ npm install
 npm test            # run all tests once
 npx vitest          # watch mode
 npx vitest run src/lib/engine   # cost engine only
+npx vitest run src/lib/intake   # intake parser and guards only
 ```
 
-The tests need no environment variables, database or network access.
+The tests need no environment variables, database or network access. The Gemini call, rate limiter and spend cap are passed in as fakes.
 
 ## Cost engine — [src/lib/engine/engine.test.ts](src/lib/engine/engine.test.ts)
 
@@ -42,7 +43,7 @@ The tests need no environment variables, database or network access.
 
 ## Workload validation — [src/types/workload.test.ts](src/types/workload.test.ts)
 
-The plain-English intake's output is validated against the same Zod schema before the user reviews it, so these tests also cover LLM output validation.
+The schema shared by the manual form and the intake parser.
 
 | # | Test | What it proves |
 |---|---|---|
@@ -51,4 +52,32 @@ The plain-English intake's output is validated against the same Zod schema befor
 | 20 | rejects unknown task types and providers | An invented task type or provider is rejected. |
 | 21 | rejects an empty workload and negative volumes | Zero lines or negative request counts are rejected. |
 
-**Total: 21 tests** (13 cost engine, 4 catalog, 4 validation).
+## LLM output validation — [src/lib/intake/intake.test.ts](src/lib/intake/intake.test.ts)
+
+These test `parseIntakeOutput()`, which every Gemini response passes through before the user sees it. No network is used: each test feeds hand-written model output.
+
+| # | Test | What it proves |
+|---|---|---|
+| 22 | accepts schema-valid output, derives the provider and marks every unstated field as inferred | Valid output becomes workload lines. `provider` comes from the catalog, not the model, and every field the model didn't claim as stated is flagged as inferred. |
+| 23 | **overrides the model's 'stated' claim when the number never appears in the user's text** | If the model says "160,000 calls" was stated but the user wrote "about 40k chats", the field is still marked inferred. "160k", "4,000" and "60%" in the text are recognised. |
+| 24 | rejects text that is not JSON | Prose such as "Sure! Here is your workload…" is rejected as `invalid_json`. |
+| 25 | rejects a model ID that is not in the catalog | `gpt-4` is rejected, so a hallucinated model can't reach the cost engine. |
+| 26 | rejects out-of-range shares, negative volumes and unknown task types | The numeric bounds Gemini never sees (shares 0–1, volumes ≥ 0) are enforced. |
+| 27 | rejects missing fields and more lines than the form allows | A line missing `assumption`, or 11 lines, is rejected. |
+| 28 | distinguishes 'not a workload' and empty output from malformed output | Off-topic input gets its own reason so the UI can show a helpful message. |
+
+## Intake abuse protection and fallback — [src/lib/intake/intake.test.ts](src/lib/intake/intake.test.ts)
+
+These test `runIntake()` with fake rate-limit, spend and model functions, so the order of checks and every fallback path is covered without calling Gemini or Postgres.
+
+| # | Test | What it proves |
+|---|---|---|
+| 29 | returns extracted lines and settles the reservation to the real cost | The happy path reserves the worst-case cost, then settles to the cost computed from token usage. |
+| 30 | rejects over-length input before spending anything | Input over 2,000 characters never reaches the rate limiter or the model. |
+| 31 | never calls the model when the AI is off, the IP is rate limited or the daily cap is reached | All three guards stop the call before Gemini, and a rate-limited request doesn't use up spend budget. |
+| 32 | falls back on timeout and keeps the full reservation, since a cancelled call may still be billed | A timeout returns the fallback message pointing to the manual form and doesn't release the reserved spend. |
+| 33 | falls back when the model returns schema-invalid data, still recording what it cost | Bad output gives `invalid_output`, but its real cost still counts toward the daily cap. |
+| 34 | fails closed when the rate-limit store is unreachable | If Postgres is down, Gemini isn't called, so an outage can't become unmetered spend. |
+| 35 | keeps the worst-case cost per call far below the daily cap | One call's reserved maximum is under $0.01 against the $4.50/day cap. |
+
+**Total: 35 tests** (13 cost engine, 4 catalog, 4 workload schema, 7 LLM output validation, 7 intake guards and fallback).
