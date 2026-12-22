@@ -1,20 +1,10 @@
 import { z } from "zod";
 import { MODELS } from "@/data/models";
 import { MAX_WORKLOAD_LINES } from "@/lib/config";
-import { QUALITY_REQUIREMENTS, TASK_TYPES, type WorkloadLine } from "@/types/workload";
+import { QUALITY_REQUIREMENTS, TASK_TYPES } from "@/types/workload";
+import { INFERABLE_FIELDS } from "./fields";
 
-export const INFERABLE_FIELDS = [
-  "modelId",
-  "monthlyRequests",
-  "avgInputTokens",
-  "avgOutputTokens",
-  "taskType",
-  "qualityRequirement",
-  "repeatedPrefixShare",
-  "batchableShare",
-] as const;
-
-export type InferableField = (typeof INFERABLE_FIELDS)[number];
+export { INFERABLE_FIELDS, type ExtractedLine, type InferableField } from "./fields";
 
 const MODEL_IDS = MODELS.map((m) => m.id) as [string, ...string[]];
 
@@ -40,12 +30,6 @@ export const IntakeOutputSchema = z.object({
 
 export type IntakeOutput = z.infer<typeof IntakeOutputSchema>;
 
-export interface ExtractedLine {
-  line: WorkloadLine;
-  modelMentioned: string;
-  inferredFields: InferableField[];
-  assumption: string;
-}
 
 const GEMINI_SCHEMA_KEYS = new Set(["type", "title", "description", "enum", "items", "anyOf", "properties", "required"]);
 
