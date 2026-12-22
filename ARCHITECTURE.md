@@ -1,13 +1,13 @@
 # Architecture
 
-> Draft as of Day 3 (2026-12-21). The intake route, guards and cost engine are built. Parts marked *(planned)* land on Days 4–5.
+> Draft as of Day 4 (2026-12-22). The intake route, guards, cost engine, workload form and results page are built. Parts marked *(planned)* land on Day 5.
 
 ## System diagram
 
 ```mermaid
 flowchart LR
     U[Visitor's browser] -->|plain-English text| IR["POST /api/intake<br/>(Next.js route, Node)"]
-    U -->|manual form| F["Workload form<br/>(localStorage) (planned)"]
+    U -->|manual form| F["Workload form<br/>(localStorage)"]
 
     subgraph Server["Vercel serverless"]
         IR --> RL{Per-IP rate limit}
@@ -43,8 +43,8 @@ flowchart LR
 5. **Extract.** Gemini returns JSON constrained by the output schema ([PROMPTS.md](PROMPTS.md)). It only extracts and estimates inputs. It never sees prices or computes savings.
 6. **Settle.** The reservation is replaced with the real cost from `usageMetadata` (prompt + output + thinking tokens). On timeout the full reservation is kept, because a cancelled call may still be billed.
 7. **Validate output.** Zod checks shape and bounds. The provider comes from the catalog, and any number the model claims was "stated" is checked against the user's text. Failures return a reason code and a message; the client shows the message and keeps the manual form ready.
-8. **Review.** *(planned)* The extracted lines fill the same form used for manual entry. Inferred values are highlighted with the model's one-line assumption, and nothing is costed until the user confirms.
-9. **Calculate.** The cost engine ([src/lib/engine](src/lib/engine)) runs on the reviewed workload. It's pure TypeScript: catalog prices, tier rules from [MODEL_TIERS.md](MODEL_TIERS.md), and levers applied in a fixed order (downgrade → routing → caching on the target → batch on the target → Meterline 20%).
+8. **Review.** The extracted lines fill the same form used for manual entry. Inferred values carry an "AI guess" badge alongside the parser's one-line note, editing a field clears its badge, and nothing is costed until the user presses Calculate. The form is saved to `localStorage` and validated with Zod when it's read back, so a stale or tampered entry falls back to the default.
+9. **Calculate.** The cost engine ([src/lib/engine](src/lib/engine)) runs on the reviewed workload, in the browser: the engine, price catalog and Zod schemas ship as one 41 KB gzipped chunk of pure functions, so results appear instantly and need no server call. On Day 5 the server re-runs the same engine before saving a report, so a shared URL never trusts client-computed numbers. It's pure TypeScript: catalog prices, tier rules from [MODEL_TIERS.md](MODEL_TIERS.md), and levers applied in a fixed order (downgrade → routing → caching on the target → batch on the target → Meterline 20%).
 10. **Save and share.** *(planned)* The report is stored in `Report` and gets a public `/r/[id]` URL with a dynamic OG image. Email and company name are stored only in `Lead` and never rendered on the public page.
 
 ## Why this stack

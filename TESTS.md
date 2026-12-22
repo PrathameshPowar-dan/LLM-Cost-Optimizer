@@ -80,4 +80,16 @@ These test `runIntake()` with fake rate-limit, spend and model functions, so the
 | 34 | fails closed when the rate-limit store is unreachable | If Postgres is down, Gemini isn't called, so an outage can't become unmetered spend. |
 | 35 | keeps the worst-case cost per call far below the daily cap | One call's reserved maximum is under $0.01 against the $4.50/day cap. |
 
-**Total: 35 tests** (13 cost engine, 4 catalog, 4 workload schema, 7 LLM output validation, 7 intake guards and fallback).
+## Workload form — [src/lib/workload-form.test.ts](src/lib/workload-form.test.ts)
+
+The form keeps raw text so users can type freely. These test the conversion to a validated workload, which runs before anything is costed.
+
+| # | Test | What it proves |
+|---|---|---|
+| 36 | converts the default form into a valid workload | The starting form produces a workload the engine accepts, with the provider taken from the catalog. |
+| 37 | accepts thousands separators and turns percentages into shares | "1,200,000" is read as 1.2M and "35" % becomes a 0.35 share. |
+| 38 | reports a per-field error for blank, negative and out-of-range input | Each bad field gets its own message, so the user sees exactly what to fix. |
+| 39 | rejects a model that is not in the catalog | A retired model ID left in a saved form is caught, not costed at $0. |
+| 40 | keeps inferred fields and the assumption, and round-trips to the same workload | Lines from the AI parser keep their "AI guess" flags, and converting them to the form and back gives exactly the parsed workload. |
+
+**Total: 40 tests** (13 cost engine, 4 catalog, 4 workload schema, 7 LLM output validation, 7 intake guards and fallback, 5 workload form).

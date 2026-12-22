@@ -40,3 +40,16 @@
 - Older or vague model names ("GPT-4-class") map to the provider's current model of the same size (mini/lite → small, pro/opus → flagship, otherwise mid), always marked inferred, with the user's wording kept.
 - Rate limit is 10 intake calls per IP per hour, keyed by a SHA-256 of `x-forwarded-for`, which Vercel sets itself and clients can't spoof there.
 - A timed-out call keeps its full reservation against the cap, because Google may still bill it.
+
+## Day 4 — 2026-12-22
+**Hours worked:** TODO
+**Shipped today:** The user-facing product. A landing page with a plain-English intake box and a manual workload form, with up to 10 lines saved in the browser. Lines from the AI parser land in the same form: every guessed field carries an "AI guess" badge alongside the parser's note, and editing a field clears its badge. The results section has annual savings as the headline, then current, optimised and with-Meterline monthly tiles, a lever chart with a table view, and a per-line breakdown with a one-sentence reason and the top three options. Savings over $1,000 a month get a Meterline banner; under $50 gets an honest "you're in good shape". Named the product Rightsize and wrote LANDING_COPY.md. 40 tests pass (5 new for the form).
+**Learned:** Reading `localStorage` with `useSyncExternalStore` (with a server snapshot) avoids both the hydration mismatch and the set-state-in-effect pattern React 19's lint rules flag. The store has to return the same object while the stored string hasn't changed, or React re-renders forever. Keeping form fields as strings and converting them only at Calculate lets people type "1,200,000" or clear a field without the input fighting them.
+**Stuck on:** The chart's first version printed "Not applicable" for caching on the default line, but caching ran there and saved $0: a 50% share of 2,000 tokens is a 1,000-token prefix, just under the 1,024-token cache minimum. It now prints $0 and the tooltip explains each lever. On a 390 px screen the options table's trade-off column was cut off, so the trade-off now sits under the model name.
+**Tomorrow:** Save reports server-side (the server re-runs the engine rather than trusting the browser), the public `/r/[id]` page with a dynamic OG image, lead capture with rate limiting and a Resend confirmation email, and the "tell me when prices drop" signup. Deploy to Vercel. GTM.md, UNIT_ECONOMICS.md, METRICS.md.
+
+**Assumptions made today:**
+- Costs are calculated in the browser, since the engine is deterministic and the prices are public. Nothing is saved until the user asks for a shareable report.
+- The headline figure is annual savings without the Meterline discount, so it's achievable without buying anything. The Meterline figure is shown separately and applied to the already-optimised bill.
+- No verdict banner between $50 and $1,000 a month; the numbers speak for themselves.
+- A new visitor's first line defaults to GPT-6.3 Astra chat at 100k requests a month, so the first Calculate shows a realistic result instead of zeros.
