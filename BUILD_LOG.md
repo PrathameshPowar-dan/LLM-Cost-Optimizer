@@ -1,7 +1,7 @@
 # Build Log
 
 ## Day 1 — 2026-12-19
-**Hours worked:** TODO
+**Hours worked:** 2hrs
 **Shipped today:** Project foundation only, no UI yet. Next.js (App Router) + TypeScript + Tailwind scaffold with Vitest, Zod, Prisma and `@google/genai`. Prisma schema on Neon Postgres for `Report`, `Lead` and `DailyUsage` (the last one backs the hard daily Gemini spend cap). Zod schemas for multi-line workloads (task type, quality requirement, repeated-prefix share, batchable share). A typed model catalog covering OpenAI, Anthropic, Google, Mistral, DeepSeek and Llama on Groq, with input/output, cache and batch pricing plus a quality tier per task type. GitHub Actions CI running lint, type-check and tests on every push to `main`, and it's green.
 **Learned:** Prisma 7 moved the database URL out of `schema.prisma` into `prisma.config.ts` and requires a driver adapter (`@prisma/adapter-neon`). Next.js 16 generates global types like `LayoutProps`, so CI has to run `next typegen` before `tsc --noEmit` or a clean checkout fails. Vitest exits non-zero when there are no tests, so CI needed real tests from day one.
 **Stuck on:** Dependency setup took longer than expected. `vitest` needed `@types/node` 22+ (the scaffold shipped 20), and installing `prisma` pulled an 8.0 release candidate that didn't match the 7.10 client, so I pinned it. `prisma init` also dropped AI-agent skill folders into the repo, which I removed.
@@ -14,7 +14,7 @@
 - All catalog prices are marked unverified until checked against live pricing pages tomorrow.
 
 ## Day 2 — 2026-12-20
-**Hours worked:** TODO
+**Hours worked:** 1hr
 **Shipped today:** Re-checked every price against the six providers' official pricing pages and rebuilt the catalog. Most of Day 1's prices were stale: OpenAI is now on GPT-6, Google on Gemini 4 / Helium, Mistral on Large 4, DeepSeek on V4. Built the deterministic cost engine (`src/lib/engine`). It applies levers in a fixed order: model downgrade → routing → prompt caching on the *target* model → batch on the *target* model → Meterline 20% last. Each lever's saving is measured from the cost after the previous one, so they always sum exactly to the total saving. Quality tiers are now computed from the Artificial Analysis Intelligence Index with a written threshold rule instead of being hand-placed. Wrote PRICING_SOURCES.md, MODEL_TIERS.md and TESTS.md. 21 tests pass.
 **Learned:** Providers' cost levers don't compose the same way. Anthropic and OpenAI stack batch on top of cached prices, but Groq says batch "does not stack with prompt caching", so batched traffic there pays whichever is cheaper. DeepSeek has no batch API but halves every rate off-peak, which works the same for jobs that can wait 24h. Caching only works once the prefix is long enough (we use 1,024 tokens) and pays one cache write per 5-minute window, so it's worth little at low volume.
 **Stuck on:** Neither Groq nor Together publishes serverless Llama prices any more (Groq shows "Contact Sales", Together lists Llama only for fine-tuning), so I couldn't cite Llama at all. Also, several smaller models (gpt-oss, Mistral Small 4, Ministral 3) have no published Intelligence Index, so they had to default to the lowest tier.
@@ -28,7 +28,7 @@
 - Models with no published benchmark score are placed in the basic tier rather than guessed.
 
 ## Day 3 — 2026-12-21
-**Hours worked:** TODO
+**Hours worked:** 2hrs
 **Shipped today:** The plain-English intake, end to end against the real Gemini API and Neon database. `POST /api/intake` validates input length, applies a per-IP rate limit stored in Postgres, reserves the worst-case cost against the $4.50 daily cap in one atomic `UPDATE`, calls `gemini-3.5-flash-lite` with JSON-Schema structured output, a 10 s timeout and no retries, settles the reservation to the real token cost, then validates the output with Zod. Every failure (rate limit, cap, timeout, 503, bad JSON, off-topic text) returns a clear message and leaves the manual form ready. Created the first database migration. Wrote PROMPTS.md and a first draft of ARCHITECTURE.md. 35 tests pass, 14 of them new for intake.
 **Learned:** Gemini's structured output rejects schemas with min/max bounds on numbers ("too many states for serving"), so the schema sent to Gemini only constrains shape and Zod enforces bounds afterwards. The SDK retries up to 5 times by default, and each retry is billed without passing through the spend cap, so retries are off. Asking the model which fields it *inferred* under-reports guesses. Asking which it was *told*, then checking in code that those numbers appear in the user's text, fails safe.
 **Stuck on:** The first real call failed with only a generic "unavailable" message because errors were swallowed. I added an error hook that logs to the server to find the schema problem. Also hit a real Gemini 503 ("high demand") mid-testing; the fallback handled it, but it showed that fallback isn't a rare edge case.
@@ -42,7 +42,7 @@
 - A timed-out call keeps its full reservation against the cap, because Google may still bill it.
 
 ## Day 4 — 2026-12-22
-**Hours worked:** TODO
+**Hours worked:** 1.5hr
 **Shipped today:** The user-facing product. A landing page with a plain-English intake box and a manual workload form, with up to 10 lines saved in the browser. Lines from the AI parser land in the same form: every guessed field carries an "AI guess" badge alongside the parser's note, and editing a field clears its badge. The results section has annual savings as the headline, then current, optimised and with-Meterline monthly tiles, a lever chart with a table view, and a per-line breakdown with a one-sentence reason and the top three options. Savings over $1,000 a month get a Meterline banner; under $50 gets an honest "you're in good shape". Named the product Rightsize and wrote LANDING_COPY.md. 40 tests pass (5 new for the form).
 **Learned:** Reading `localStorage` with `useSyncExternalStore` (with a server snapshot) avoids both the hydration mismatch and the set-state-in-effect pattern React 19's lint rules flag. The store has to return the same object while the stored string hasn't changed, or React re-renders forever. Keeping form fields as strings and converting them only at Calculate lets people type "1,200,000" or clear a field without the input fighting them.
 **Stuck on:** The chart's first version printed "Not applicable" for caching on the default line, but caching ran there and saved $0: a 50% share of 2,000 tokens is a 1,000-token prefix, just under the 1,024-token cache minimum. It now prints $0 and the tooltip explains each lever. On a 390 px screen the options table's trade-off column was cut off, so the trade-off now sits under the model name.
@@ -55,7 +55,7 @@
 - A new visitor's first line defaults to GPT-6.3 Astra chat at 100k requests a month, so the first Calculate shows a realistic result instead of zeros.
 
 ## Day 5 — 2026-12-23
-**Hours worked:** TODO
+**Hours worked:** 3hrs
 **Shipped today:** Saving, sharing and lead capture.
 - **Saving.** "Copy share link" sends the workload to `POST /api/report`. The server re-validates it, re-runs the engine and stores the result, so a shared report can't carry numbers edited in the browser.
 - **Public report.** `/r/[id]` is a cached, `noindex` page with a dynamic 1200×630 preview image and a Twitter large-image card. It strips the free-text line names, since people type their company into them, and never reads the `Lead` table where emails and company names live.
