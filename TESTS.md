@@ -10,9 +10,10 @@ npm test            # run all tests once
 npx vitest          # watch mode
 npx vitest run src/lib/engine   # cost engine only
 npx vitest run src/lib/intake   # intake parser and guards only
+npx vitest run src/lib/lead src/lib/report   # lead capture, emails and shared reports
 ```
 
-The tests need no environment variables, database or network access. The Gemini call, rate limiter and spend cap are passed in as fakes.
+The tests need no environment variables, database or network access. The Gemini call, rate limiter, spend cap, database writes and Resend are passed in as fakes.
 
 ## Cost engine — [src/lib/engine/engine.test.ts](src/lib/engine/engine.test.ts)
 
@@ -92,4 +93,29 @@ The form keeps raw text so users can type freely. These test the conversion to a
 | 39 | rejects a model that is not in the catalog | A retired model ID left in a saved form is caught, not costed at $0. |
 | 40 | keeps inferred fields and the assumption, and round-trips to the same workload | Lines from the AI parser keep their "AI guess" flags, and converting them to the form and back gives exactly the parsed workload. |
 
-**Total: 40 tests** (13 cost engine, 4 catalog, 4 workload schema, 7 LLM output validation, 7 intake guards and fallback, 5 workload form).
+## Shared reports — [src/lib/report/report.test.ts](src/lib/report/report.test.ts)
+
+| # | Test | What it proves |
+|---|---|---|
+| 41 | recomputes the result on the server instead of trusting numbers from the browser | A request that includes a forged $9,999,999 result is saved with the engine's own result. |
+| 42 | rejects invalid workloads and unknown models without saving | Empty workloads, missing bodies and retired model IDs return 400 and never reach the database. |
+| 43 | stops rate-limited requests and reports database failures as retryable | Over the limit returns 429 before saving; a database error returns "unavailable" instead of crashing. |
+| 44 | strips the free-text line names, which often contain a company name | A line named "Acme Corp support bot" appears nowhere in the public result, and the totals are unchanged. |
+| 45 | only accepts ids shaped like the ones the database generates | Path-like or malformed IDs are rejected before any query. |
+
+## Lead capture and email — [src/lib/lead/lead.test.ts](src/lib/lead/lead.test.ts)
+
+| # | Test | What it proves |
+|---|---|---|
+| 46 | saves the lead with a normalised email, sends one email and marks it sent | The happy path trims and lowercases the email, keeps optional fields, sends once and records the send. |
+| 47 | rejects invalid emails, unknown intents and malformed report ids before touching the database | Bad input returns 400 without using a rate-limit slot or a query. |
+| 48 | silently accepts a filled honeypot without saving or emailing | Bots that fill the hidden field get a success response, so they don't adapt, but nothing is stored or sent. |
+| 49 | stops rate-limited requests and leads for reports that don't exist | 429 and 404 paths; no lead is saved for a missing report. |
+| 50 | emails an address at most once a day, so the form can't be used to spam someone | A second request for the same address within 24 hours saves the lead but sends nothing. |
+| 51 | stops sending at the daily email cap but still saves the lead | At 90 emails since midnight UTC, sending stops; the lead is kept. |
+| 52 | keeps the lead and reports success without an email when the email provider fails or isn't configured | A Resend error or missing key never loses a lead or shows the visitor an error; the failure is logged. |
+| 53 | returns a retryable error when the database is unreachable | A database error returns "unavailable". |
+| 54 | links to the public report and leaves out the company name | The email links to `/r/[id]` with the configured base URL and contains the savings figure. |
+| 55 | writes a different subject for each intent | Report, Meterline consult and price-alert emails are distinguishable in the inbox. |
+
+**Total: 55 tests** (13 cost engine, 4 catalog, 4 workload schema, 7 LLM output validation, 7 intake guards and fallback, 5 workload form, 5 shared reports, 10 lead capture and email).

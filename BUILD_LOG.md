@@ -53,3 +53,31 @@
 - The headline figure is annual savings without the Meterline discount, so it's achievable without buying anything. The Meterline figure is shown separately and applied to the already-optimised bill.
 - No verdict banner between $50 and $1,000 a month; the numbers speak for themselves.
 - A new visitor's first line defaults to GPT-6.3 Astra chat at 100k requests a month, so the first Calculate shows a realistic result instead of zeros.
+
+## Day 5 — 2026-12-23
+**Hours worked:** TODO
+**Shipped today:** Saving, sharing and lead capture.
+- **Saving.** "Copy share link" sends the workload to `POST /api/report`. The server re-validates it, re-runs the engine and stores the result, so a shared report can't carry numbers edited in the browser.
+- **Public report.** `/r/[id]` is a cached, `noindex` page with a dynamic 1200×630 preview image and a Twitter large-image card. It strips the free-text line names, since people type their company into them, and never reads the `Lead` table where emails and company names live.
+- **Lead capture.** The form appears after results and adapts to the verdict: "Talk to Meterline" above $1,000 a month in savings, "Email me this report" in the middle, "Tell me when prices drop" under $50. It's protected by a honeypot, a per-IP rate limit, one email per address per day and a cap of 90 emails a day. The report email goes through Resend.
+- **Docs.** Wrote GTM.md, UNIT_ECONOMICS.md and METRICS.md, and bumped the CI actions to v5.
+
+55 tests pass (15 new).
+
+**Learned:**
+- With Cache Components and Partial Prefetching on, a dynamic route serves a static shell and streams the report in. That means a missing report renders the not-found page with a 200 status, because the status line is sent before the lookup runs. Next adds `noindex`, which is enough for unlisted share links.
+- Resend can't send *from* a Gmail address: only Google can verify gmail.com. Until a domain is verified, the sender must be `onboarding@resend.dev`, which only delivers to the account owner. `delivered@resend.dev` is a safe test recipient.
+
+**Stuck on:**
+- The first saved report failed with "Unable to start a transaction in the given time". The Neon database was waking from sleep, and the rate limiter wrapped two queries in a transaction with a 2-second wait. The transaction wasn't needed, since the counter upsert is atomic on its own, so I removed it.
+- The first email test also failed, because the sender was a Gmail address. The lead was still saved and the visitor still got their link, which is how the fallback is meant to work.
+
+**Tomorrow:** Deploy to Vercel with a production Resend sender. Lighthouse mobile pass (Zod in the client bundle is the first suspect). README with screenshots, demo video and decisions. RETRO.md, and final TESTS.md and BUILD_LOG.md.
+
+**Assumptions made today:**
+- A report stores its computed result rather than recomputing on view, so a shared link shows the prices of the day it was made, and says so.
+- Reports are public but unlisted: anyone with the link can view them, and search engines are told not to index them.
+- One email per address per 24 hours. A second request in that window still saves the lead and shows the link on screen.
+- The daily email cap is 90, under Resend's free-tier limit of 100, so a burst can't get the account suspended.
+- The "Talk to Meterline" email says Meterline's team will reply, without promising a response time.
+- Price-drop signups are stored with intent `price_alert`. The job that re-checks prices and emails subscribers isn't built; ARCHITECTURE.md describes how it would work.
