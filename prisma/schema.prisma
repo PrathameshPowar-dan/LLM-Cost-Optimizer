@@ -24,12 +24,15 @@ model Lead {
   companyName String?
   role        String?
   spendBand   String?
+  intent      String   @default("report")
+  emailSent   Boolean  @default(false)
   reportId    String
   report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
 
   @@index([reportId])
-  @@index([email])
+  @@index([email, createdAt])
+  @@index([createdAt])
 }
 
 model RateLimitBucket {
