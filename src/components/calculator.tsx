@@ -16,8 +16,14 @@ import {
 import { IntakeBox } from "./intake-box";
 import { LineEditor } from "./line-editor";
 import { ResultsView } from "./results-view";
+import { LEAD_FORM_ID, SharePanel } from "./share-panel";
 
 const RESULTS_HEADING_ID = "results-heading";
+
+const VERDICT_ACTION_LABEL = {
+  high: "Get a Meterline quote",
+  low: "Tell me when prices drop",
+} as const;
 
 function nextLineId(lines: FormLine[]): string {
   const used = new Set(lines.map((l) => l.id));
@@ -142,9 +148,27 @@ export function Calculator() {
         </div>
       </form>
 
-      {submitted && result && (
-        <section ref={resultsRef} aria-labelledby={RESULTS_HEADING_ID} className="scroll-mt-6">
-          <ResultsView result={result} headingId={RESULTS_HEADING_ID} />
+      {submitted && result && outcome.ok && (
+        <section ref={resultsRef} aria-labelledby={RESULTS_HEADING_ID} className="scroll-mt-6 space-y-6">
+          <ResultsView
+            result={result}
+            headingId={RESULTS_HEADING_ID}
+            verdictAction={
+              result.verdict !== "moderate" && (
+                <a
+                  href={`#${LEAD_FORM_ID}`}
+                  className={`inline-block rounded-md px-4 py-2 text-sm font-semibold shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${
+                    result.verdict === "high"
+                      ? "bg-white text-blue-800 hover:bg-blue-50 focus-visible:ring-white focus-visible:ring-offset-blue-700"
+                      : "bg-blue-700 text-white hover:bg-blue-800 focus-visible:ring-blue-600"
+                  }`}
+                >
+                  {VERDICT_ACTION_LABEL[result.verdict]}
+                </a>
+              )
+            }
+          />
+          <SharePanel workload={outcome.workload} verdict={result.verdict} />
         </section>
       )}
     </div>

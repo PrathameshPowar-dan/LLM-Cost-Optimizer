@@ -8,6 +8,8 @@ import { LeverChart } from "./lever-chart";
 interface ResultsViewProps {
   result: WorkloadResult;
   headingId?: string;
+  heading?: string;
+  headingLevel?: "h1" | "h2";
   verdictAction?: ReactNode;
 }
 
@@ -129,16 +131,22 @@ function LineBreakdown({ line }: { line: LineResult }) {
   );
 }
 
-export function ResultsView({ result, headingId = "results-heading", verdictAction }: ResultsViewProps) {
+export function ResultsView({
+  result,
+  headingId = "results-heading",
+  heading = "Your savings",
+  headingLevel: Heading = "h2",
+  verdictAction,
+}: ResultsViewProps) {
   const { totals } = result;
   const savingShare = totals.currentMonthly > 0 ? totals.monthlySavings / totals.currentMonthly : 0;
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 id={headingId} tabIndex={-1} className="text-2xl font-semibold text-slate-900 outline-none dark:text-slate-100">
-          Your savings
-        </h2>
+        <Heading id={headingId} tabIndex={-1} className="text-2xl font-semibold text-slate-900 outline-none dark:text-slate-100">
+          {heading}
+        </Heading>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Estimated annual savings</p>
         <p className="text-5xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
           {formatUsd(totals.annualSavings)}

@@ -1,5 +1,5 @@
 import { Calculator } from "@/components/calculator";
-import { docUrl, SITE } from "@/lib/site";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 const STEPS = [
   {
@@ -19,12 +19,7 @@ const STEPS = [
 export default function Home() {
   return (
     <>
-      <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <p className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">{SITE.name}</p>
-          <p className="text-sm text-slate-600 dark:text-slate-400">by Meterline</p>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <section aria-labelledby="hero-heading" className="max-w-3xl">
@@ -53,18 +48,7 @@ export default function Home() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 dark:border-slate-800">
-        <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-600 dark:text-slate-400 sm:px-6">
-          Estimates use published list prices.{" "}
-          <a className="underline hover:text-slate-900 dark:hover:text-slate-100" href={docUrl("PRICING_SOURCES.md")}>
-            Pricing sources
-          </a>{" "}
-          ·{" "}
-          <a className="underline hover:text-slate-900 dark:hover:text-slate-100" href={docUrl("MODEL_TIERS.md")}>
-            How we rank models
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
