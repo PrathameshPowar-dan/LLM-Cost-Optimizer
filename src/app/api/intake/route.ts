@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { DAILY_SPEND_CAP_USD, RATE_LIMITS } from "@/lib/config";
+import { readJsonBody } from "@/lib/http";
 import { clientKey, consumeRateLimit } from "@/lib/guard/rate-limit";
 import { reserveDailySpend, settleDailySpend } from "@/lib/guard/spend-cap";
 import { callGemini } from "@/lib/intake/gemini";
@@ -19,7 +20,7 @@ const STATUS: Record<IntakeFailureReason, number> = {
 };
 
 export async function POST(request: Request): Promise<Response> {
-  const body: unknown = await request.json().catch(() => null);
+  const body = await readJsonBody(request, 16_000);
   const apiKey = process.env.GEMINI_API_KEY;
 
   const result = await runIntake(body, {
