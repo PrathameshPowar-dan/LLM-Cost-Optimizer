@@ -4,18 +4,19 @@ import { LEVER_LABELS } from "@/lib/labels";
 
 interface LeverChartProps {
   levers: LeverSavings;
+  headingAs?: "h2" | "h3";
 }
 
 const BAR_MAX_WIDTH = 78;
 
-export function LeverChart({ levers }: LeverChartProps) {
+export function LeverChart({ levers, headingAs: Heading = "h3" }: LeverChartProps) {
   const total = LEVER_ORDER.reduce((sum, key) => sum + levers[key], 0);
   const max = Math.max(...LEVER_ORDER.map((key) => levers[key]), 0);
 
   return (
     <figure className="viz-root rounded-xl border border-slate-200 bg-[var(--viz-surface)] p-5 dark:border-slate-700 sm:p-6">
       <figcaption>
-        <h3 className="text-base font-semibold text-[var(--viz-ink)]">Where the savings come from</h3>
+        <Heading className="text-base font-semibold text-[var(--viz-ink)]">Where the savings come from</Heading>
         <p className="mt-1 text-sm text-[var(--viz-ink-2)]">
           Monthly savings per lever, applied in this order so nothing is counted twice.
         </p>

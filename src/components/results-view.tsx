@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { LineResult, WorkloadResult } from "@/lib/engine/types";
 import { SAVINGS_THRESHOLDS } from "@/lib/engine/assumptions";
-import { formatPercent, formatUsd } from "@/lib/format";
+import { formatCount, formatPercent, formatUnitUsd, formatUsd } from "@/lib/format";
 import { TASK_TYPE_LABELS, TIER_LABELS } from "@/lib/labels";
 import { LeverChart } from "./lever-chart";
 
@@ -13,6 +13,9 @@ interface ResultsViewProps {
   verdictAction?: ReactNode;
 }
 
+type SectionTag = "h2" | "h3";
+type ItemTag = "h3" | "h4";
+
 function StatTile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
@@ -23,16 +26,16 @@ function StatTile({ label, value, note }: { label: string; value: string; note?:
   );
 }
 
-function Verdict({ result, action }: { result: WorkloadResult; action?: ReactNode }) {
+function Verdict({ result, action, as: Tag }: { result: WorkloadResult; action?: ReactNode; as: SectionTag }) {
   const { totals, verdict } = result;
   const meterlineExtra = totals.annualSavingsWithMeterline - totals.annualSavings;
 
   if (verdict === "high") {
     return (
       <section aria-labelledby="verdict-heading" className="rounded-xl bg-blue-700 p-5 text-white shadow-sm sm:p-6">
-        <h3 id="verdict-heading" className="text-lg font-semibold">
+        <Tag id="verdict-heading" className="text-lg font-semibold">
           You&apos;re leaving real money on the table
-        </h3>
+        </Tag>
         <p className="mt-2 text-sm text-blue-50">
           Above {formatUsd(SAVINGS_THRESHOLDS.highMonthlyUsd)} a month in savings, a committed-capacity deal is worth a
           conversation. Meterline&apos;s 20% discount on the optimised bill adds another {formatUsd(meterlineExtra)} a
@@ -49,9 +52,9 @@ function Verdict({ result, action }: { result: WorkloadResult; action?: ReactNod
         aria-labelledby="verdict-heading"
         className="rounded-xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-900 sm:p-6"
       >
-        <h3 id="verdict-heading" className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <Tag id="verdict-heading" className="text-lg font-semibold text-slate-900 dark:text-slate-100">
           Honestly, you&apos;re in good shape
-        </h3>
+        </Tag>
         <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           The changes above save under {formatUsd(SAVINGS_THRESHOLDS.lowMonthlyUsd)} a month. That&apos;s probably not
           worth an engineer&apos;s afternoon of migration and testing. Prices fall often, so this may change.
@@ -64,14 +67,19 @@ function Verdict({ result, action }: { result: WorkloadResult; action?: ReactNod
   return null;
 }
 
-function LineBreakdown({ line }: { line: LineResult }) {
+function perThousand(monthly: number, requests: number): number {
+  return requests > 0 ? (monthly / requests) * 1000 : 0;
+}
+
+function LineBreakdown({ line, as: Tag }: { line: LineResult; as: ItemTag }) {
   const saving = line.currentMonthly - line.optimizedMonthly;
+  const { volume } = line;
   const title = line.label || `${TASK_TYPE_LABELS[line.taskType]} on ${line.currentModelName}`;
 
   return (
     <article className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h4 className="font-semibold text-slate-900 dark:text-slate-100">{title}</h4>
+        <Tag className="font-semibold text-slate-900 dark:text-slate-100">{title}</Tag>
         <p className="text-sm text-slate-700 dark:text-slate-300">
           {formatUsd(line.currentMonthly)} → <span className="font-semibold">{formatUsd(line.optimizedMonthly)}</span>
           /mo
@@ -82,7 +90,18 @@ function LineBreakdown({ line }: { line: LineResult }) {
           )}
         </p>
       </div>
+      <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+        {formatCount(volume.monthlyRequests)} requests/mo · {formatCount(volume.avgInputTokens)} input +{" "}
+        {formatCount(volume.avgOutputTokens)} output tokens · {formatPercent(volume.repeatedPrefixShare)} repeated prefix ·{" "}
+        {formatPercent(volume.batchableShare)} can wait for batch
+      </p>
       <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{line.reason}</p>
+      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        Per 1,000 requests: {formatUnitUsd(perThousand(line.currentMonthly, volume.monthlyRequests))} →{" "}
+        <span className="font-medium text-slate-800 dark:text-slate-200">
+          {formatUnitUsd(perThousand(line.optimizedMonthly, volume.monthlyRequests))}
+        </span>
+      </p>
       {line.routing && (
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Routing: about {formatPercent(line.routing.share)} of requests go to {line.routing.displayName}.
@@ -139,6 +158,8 @@ export function ResultsView({
   verdictAction,
 }: ResultsViewProps) {
   const { totals } = result;
+  const SectionHeading: SectionTag = Heading === "h1" ? "h2" : "h3";
+  const itemTag: ItemTag = Heading === "h1" ? "h3" : "h4";
   const savingShare = totals.currentMonthly > 0 ? totals.monthlySavings / totals.currentMonthly : 0;
 
   return (
@@ -166,16 +187,16 @@ export function ResultsView({
         />
       </div>
 
-      <Verdict result={result} action={verdictAction} />
+      <Verdict result={result} action={verdictAction} as={SectionHeading} />
 
-      <LeverChart levers={totals.levers} />
+      <LeverChart levers={totals.levers} headingAs={SectionHeading} />
 
       <section aria-labelledby="breakdown-heading" className="space-y-3">
-        <h3 id="breakdown-heading" className="text-base font-semibold text-slate-900 dark:text-slate-100">
+        <SectionHeading id="breakdown-heading" className="text-base font-semibold text-slate-900 dark:text-slate-100">
           Line by line
-        </h3>
+        </SectionHeading>
         {result.lines.map((line) => (
-          <LineBreakdown key={line.lineId} line={line} />
+          <LineBreakdown key={line.lineId} line={line} as={itemTag} />
         ))}
       </section>
     </div>

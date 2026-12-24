@@ -24,11 +24,20 @@ export interface RoutingPlan {
   share: number;
 }
 
+export interface LineVolume {
+  monthlyRequests: number;
+  avgInputTokens: number;
+  avgOutputTokens: number;
+  repeatedPrefixShare: number;
+  batchableShare: number;
+}
+
 export interface LineResult {
   lineId: string;
   label?: string;
   taskType: TaskType;
   qualityRequirement: QualityRequirement;
+  volume: LineVolume;
   currentModelId: string;
   currentModelName: string;
   currentMonthly: number;

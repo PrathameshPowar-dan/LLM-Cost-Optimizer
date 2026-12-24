@@ -189,6 +189,13 @@ export function analyzeLine(line: WorkloadLine): LineResult {
     label: line.label,
     taskType: line.taskType,
     qualityRequirement: line.qualityRequirement,
+    volume: {
+      monthlyRequests: line.monthlyRequests,
+      avgInputTokens: line.avgInputTokens,
+      avgOutputTokens: line.avgOutputTokens,
+      repeatedPrefixShare: line.repeatedPrefixShare,
+      batchableShare: line.batchableShare,
+    },
     currentModelId: current.id,
     currentModelName: current.displayName,
     currentMonthly: currentCost.base,

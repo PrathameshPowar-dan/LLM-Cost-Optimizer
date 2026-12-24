@@ -19,6 +19,12 @@ export function formatCount(value: number): string {
   return integer.format(Math.round(value));
 }
 
+export function formatUnitUsd(value: number): string {
+  if (value === 0) return "$0";
+  if (Math.abs(value) >= 1) return usdCents.format(value);
+  return `$${value.toPrecision(2)}`;
+}
+
 export function formatPercent(value: number): string {
   return `${Math.round(value * 100)}%`;
 }

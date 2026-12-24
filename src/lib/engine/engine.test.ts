@@ -160,4 +160,15 @@ describe("cost engine", () => {
   it("rejects models that are not in the catalog", () => {
     expect(() => analyzeLine(line({ modelId: "gpt-4" }))).toThrow(UnknownModelError);
   });
+
+  it("carries each line's volumes into the result so shared reports can show them", () => {
+    const result = analyzeLine(line({ repeatedPrefixShare: 0.4, batchableShare: 0.25 }));
+    expect(result.volume).toEqual({
+      monthlyRequests: 10_000,
+      avgInputTokens: 1_000,
+      avgOutputTokens: 500,
+      repeatedPrefixShare: 0.4,
+      batchableShare: 0.25,
+    });
+  });
 });
