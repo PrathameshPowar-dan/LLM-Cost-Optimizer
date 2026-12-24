@@ -83,7 +83,7 @@
 - Price-drop signups are stored with intent `price_alert`. The job that re-checks prices and emails subscribers isn't built; ARCHITECTURE.md describes how it would work.
 
 ## Day 6 — 2026-12-24
-**Hours worked:** TODO
+**Hours worked:** 2.5hrs
 **Shipped today:** Lighthouse fixes, product changes from the customer interviews, and the final docs.
 - **Performance.** Before today, production Lighthouse mobile scored 85 on the home page and 63 on a shared report. The report lost points to a 0.24 layout shift and 1.2 s of blocking time. The results UI and cost engine now load with `next/dynamic` when the visitor first focuses the form, instead of in the first bundle. On the shared report, the "try it yourself" box moved into the streamed content, the skeleton reserves the screen height, and links home no longer prefetch the calculator. Layout shift is now 0 and accessibility is 100 on both pages.
 - **From the interviews.** Every line now shows its volumes (requests, tokens, repeated-prefix and batchable shares) and its cost per 1,000 requests, on the results page and on shared reports. The landing page has a hero call to action and a five-question FAQ that covers pre-launch use, unknown token counts, data storage and accuracy.
