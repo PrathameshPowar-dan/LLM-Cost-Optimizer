@@ -81,3 +81,22 @@
 - The daily email cap is 90, under Resend's free-tier limit of 100, so a burst can't get the account suspended.
 - The "Talk to Meterline" email says Meterline's team will reply, without promising a response time.
 - Price-drop signups are stored with intent `price_alert`. The job that re-checks prices and emails subscribers isn't built; ARCHITECTURE.md describes how it would work.
+
+## Day 6 — 2026-12-24
+**Hours worked:** TODO
+**Shipped today:** Lighthouse fixes, product changes from the customer interviews, and the final docs.
+- **Performance.** Before today, production Lighthouse mobile scored 85 on the home page and 63 on a shared report. The report lost points to a 0.24 layout shift and 1.2 s of blocking time. The results UI and cost engine now load with `next/dynamic` when the visitor first focuses the form, instead of in the first bundle. On the shared report, the "try it yourself" box moved into the streamed content, the skeleton reserves the screen height, and links home no longer prefetch the calculator. Layout shift is now 0 and accessibility is 100 on both pages.
+- **From the interviews.** Every line now shows its volumes (requests, tokens, repeated-prefix and batchable shares) and its cost per 1,000 requests, on the results page and on shared reports. The landing page has a hero call to action and a five-question FAQ that covers pre-launch use, unknown token counts, data storage and accuracy.
+- **Docs.** README with screenshots, quick start and five decisions. RETRO.md. Rewrote CUSTOMER_CONVERSATIONS.md, GTM.md, UNIT_ECONOMICS.md, METRICS.md and LANDING_COPY.md to the brief's format and word limits. Full interview notes moved to `docs/interview-notes.md`.
+
+56 tests pass (1 new).
+
+**Learned:**
+- Lighthouse's mobile Total Blocking Time punishes JavaScript the visitor hasn't asked for yet. Loading the engine on first focus of the form costs nothing in practice, because nobody can click Calculate before focusing the form.
+- Content that appears after streaming finishes, such as a box beside the report, causes layout shift unless the fallback reserves its space.
+- Writing to a word limit forces you to choose. Halving GTM.md meant keeping only claims I could back with a channel, a number or an interview quote.
+
+**Stuck on:**
+- The meta description on `/r/[id]` is streamed with the page, so Lighthouse's SEO audit flags it as missing. Next.js advises against forcing blocking metadata for all crawlers, and the page is `noindex` anyway, so I left it.
+
+**Tomorrow:** Submission. Record the demo video and add its link to the README, confirm CI is green on the final commit, and re-run Lighthouse on the deployed URL.
