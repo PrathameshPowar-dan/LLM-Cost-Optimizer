@@ -3,13 +3,13 @@
 Rightsize shows engineers what their LLM API bill *should* cost. Describe a workload in plain English or fill in a form, and it recommends cheaper models that still meet your quality bar. It also prices the prompt-caching and batch discounts you're missing, and shows the savings line by line. It's built for founding and early backend engineers at startups with a growing API bill. When the savings are large, it hands those leads to Meterline, which resells LLM capacity at 20% off list price.
 
 **Live:** https://llm-cost-optimizer-smoky-six.vercel.app/
-**Demo video:** _link to be added_
+**Demo video:** https://www.youtube.com/watch?v=TqcaiXsTE7Q
 
 ## Screenshots
 
-| Landing and calculator | Results | Shared report |
+| Landing page | Results | Line-by-line breakdown |
 |---|---|---|
-| ![Landing page with the plain-English box and workload form](docs/screenshots/landing.png) | ![Results with headline savings, lever chart and per-line breakdown](docs/screenshots/results.png) | ![Public shared report with email and company removed](docs/screenshots/shared-report.png) |
+| ![Landing page with the headline, call to action and how-it-works steps](docs/screenshots/landing.png) | ![Results with headline savings, the Meterline offer and the lever chart](docs/screenshots/results.png) | ![Per-line breakdown with volumes, cost per 1,000 requests and the top three model options](docs/screenshots/line-by-line.png) |
 
 ## Quick start
 
