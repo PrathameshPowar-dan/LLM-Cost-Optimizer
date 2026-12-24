@@ -21,7 +21,6 @@ Three conversations, held on 2026-12-23, with people who build on LLM APIs. Full
 ## 2. Tanmay: fresher full-stack developer
 
 - **Role:** Fresher full-stack developer (React, Node.js), building a chatbot and AI features
-- **Company stage:** Employed at a company that pays for the API; stage not recorded
 - **Approximate monthly LLM spend:** "almost nothing" personally, on free tiers; his employer pays at work
 
 **Quotes**
@@ -37,7 +36,6 @@ Three conversations, held on 2026-12-23, with people who build on LLM APIs. Full
 ## 3. Priya: backend developer, document AI
 
 - **Role:** Backend developer (3 years) on services for document summaries and information extraction
-- **Company stage:** A team with a lead who reviews the monthly bill; stage not recorded
 - **Approximate monthly LLM spend:** Unknown to her ("I need to check the billing dashboard"); mostly OpenAI
 
 **Quotes**
