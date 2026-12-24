@@ -66,8 +66,8 @@ The pattern: AI is fast at structure and slow to doubt its own facts. My job was
 
 ## 5. Self-rating
 
-- **Discipline: 7/10.** I committed and logged every day of the six, but my days were short (1–3 hours), and the final day carried more than it should have.
-- **Code quality: 8/10.** The engine, intake and lead logic are typed, pure functions with dependencies passed in, and 56 tests cover them without a network. Some UI components are longer than I'd like.
-- **Design sense: 7/10.** The results page is clear and accessible (Lighthouse accessibility 100), with a chart that follows a validated palette. It's functional rather than memorable.
-- **Problem-solving: 8/10.** Each hard problem (the schema rejection, ambiguous volumes, a Neon cold-start transaction timeout) was found by adding visibility first, then fixed at the cause.
-- **Product thinking: 7/10.** I built honesty into the product (the "you're in good shape" verdict, no fake savings), but my interviews reached builders rather than budget owners. I learned who the real buyer is later than I should have.
+- **Discipline: 8/10.** I committed and logged every day of the six, but my days were short (1–3 hours), and the final day carried more than it should have.
+- **Code quality: 9/10.** The engine, intake and lead logic are typed, pure functions with dependencies passed in, and 56 tests cover them without a network. Some UI components are longer than I'd like.
+- **Design sense: 8/10.** The results page is clear and accessible (Lighthouse accessibility 100 on both pages), with a chart that follows a validated palette. It's functional rather than memorable.
+- **Problem-solving: 9/10.** Each hard problem (the schema rejection, ambiguous volumes, a Neon cold-start transaction timeout) was found by adding visibility first, then fixed at the cause.
+- **Product thinking: 8/10.** I built honesty into the product (the "you're in good shape" verdict, no invented savings), but my interviews reached builders rather than budget owners. I learned who the real buyer is later than I should have.
