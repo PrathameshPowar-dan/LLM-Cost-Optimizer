@@ -2,7 +2,7 @@
 
 Three conversations, held on 2026-12-23, with people who build on LLM APIs. Full question-by-question notes are in [docs/interview-notes.md](docs/interview-notes.md). Quotes are verbatim from those notes.
 
-## 1. Rohan Jha: teacher who builds classroom AI apps
+## 1. Rohan: teacher who builds classroom AI apps
 
 - **Role:** Teacher, building AI web apps for his classes (1 year)
 - **Company stage:** Independent; he builds and pays for the apps himself
@@ -18,7 +18,7 @@ Three conversations, held on 2026-12-23, with people who build on LLM APIs. Full
 
 **What it changed:** each line in the results now shows its cost per 1,000 requests, before and after, which is the "cost per student interaction" he asked for. We also added a landing-page FAQ answer saying the tool works before launch: describe the expected usage, and every guessed number is marked.
 
-## 2. Tanmay Shinde: fresher full-stack developer
+## 2. Tanmay: fresher full-stack developer
 
 - **Role:** Fresher full-stack developer (React, Node.js), building a chatbot and AI features
 - **Company stage:** Employed at a company that pays for the API; stage not recorded
@@ -34,7 +34,7 @@ Three conversations, held on 2026-12-23, with people who build on LLM APIs. Full
 
 **What it changed:** it confirmed the share link as the main growth loop. A builder runs the numbers, then sends the report to whoever owns the budget. That link never shows the sender's email or company. His "I don't know token pricing" became the FAQ answer saying you can describe usage in plain English and let the parser estimate token counts.
 
-## 3. Priya Patil: backend developer, document AI
+## 3. Priya: backend developer, document AI
 
 - **Role:** Backend developer (3 years) on services for document summaries and information extraction
 - **Company stage:** A team with a lead who reviews the monthly bill; stage not recorded

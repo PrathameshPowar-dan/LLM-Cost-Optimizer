@@ -23,7 +23,7 @@ Full notes from the three conversations summarised in [CUSTOMER_CONVERSATIONS.md
 
 ---
 
-## Interview 1: Rohan Jha, teacher
+## Interview 1: Rohan, teacher
 
 **Role:** Teacher · **Experience:** 1 year · **Date:** 2026-12-23
 
@@ -46,7 +46,7 @@ Full notes from the three conversations summarised in [CUSTOMER_CONVERSATIONS.md
 
 ---
 
-## Interview 2: Tanmay Shinde, fresher full-stack developer
+## Interview 2: Tanmay, fresher full-stack developer
 
 **Role:** Fresher full-stack developer · **Experience:** Fresher · **Date:** 2026-12-23
 
@@ -69,7 +69,7 @@ Full notes from the three conversations summarised in [CUSTOMER_CONVERSATIONS.md
 
 ---
 
-## Interview 3: Priya Patil, backend developer
+## Interview 3: Priya, backend developer
 
 **Role:** Backend developer · **Experience:** 3 years · **Date:** 2026-12-23
 
