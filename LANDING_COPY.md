@@ -1,79 +1,58 @@
 # Landing copy
 
-The copy on the live page, plus the reasoning behind it. Everything here ships in [src/app/page.tsx](src/app/page.tsx) and [src/components/](src/components/); the product name is one constant in [src/lib/site.ts](src/lib/site.ts).
-
-## Who it's for
-
-An engineering lead or founder at a startup spending roughly $1k–$50k a month on LLM APIs. They know the bill is too high but haven't had time to compare models, and they don't trust vendor calculators that always conclude "buy from us".
+The copy on the live page ([src/app/page.tsx](src/app/page.tsx)). The product name is one constant in [src/lib/site.ts](src/lib/site.ts).
 
 ## Name: Rightsize
 
-"Rightsizing" is the word cloud-infrastructure teams already use for matching instance size to actual load. The tool does the same for models: each workload gets the smallest model that still meets its quality bar. It's one word, says what the tool does, and doesn't promise a number.
-
-Rejected:
-- **TokenTrim** sounds like it shortens prompts, which the tool doesn't do.
-- **Meterline Calculator** looks like a vendor pitch, which undercuts the honest "you're fine" result.
-- **LLM Cost Optimizer** describes the tool but isn't a name.
+"Rightsizing" is the word infrastructure teams already use for matching capacity to real load. The tool does the same for models: each workload gets the smallest model that still meets its quality bar. It's one word, says what the tool does, and doesn't promise a number. Rejected: *TokenTrim* (sounds like prompt shortening), *Meterline Calculator* (reads as a vendor pitch).
 
 ## Hero
 
-**Headline:** Find out what your LLM bill should cost.
+**Headline (8 words):** Find out what your LLM bill should cost.
 
-**Subheadline:** Most teams overpay by running every request on a frontier model and ignoring caching and batch discounts. Describe your workload and see, line by line, what a cheaper setup that still meets your quality bar would cost. Free, no sign-up, about two minutes.
+**Subheadline (22 words):** See which cheaper models meet your quality bar, which caching and batch discounts you're missing, and what you'd save. Free, no sign-up.
 
-Why: the headline is the reader's question, not our claim. "Should cost" implies there's a correct answer, which there is: list prices are public, and the maths is deterministic. "Still meets your quality bar" answers the first objection, which is "cheaper models are worse". "No sign-up" is stated up front because email is only asked for after results.
+The headline is the reader's question, not our claim. "Should cost" implies a correct answer exists, and it does: list prices are public and the maths is deterministic. "Meet your quality bar" answers the first objection, that cheaper models are worse.
 
-## How it works (three steps)
+## Primary CTA
 
-1. **Describe it, or fill it in.** Tell us which models you call, for what, and roughly how often. Plain English works; so does the form.
-2. **We match your quality bar.** Each line is checked against 18 models from six providers, ranked by published benchmark tier, at today's list prices.
-3. **See every lever, counted once.** Model switch, routing, prompt caching and batch pricing are applied in order, so the savings add up exactly.
+**Check my LLM bill**: scrolls to the calculator. Inside it, the plain-English box's button reads **Fill in the form**, and the form's button reads **Calculate savings**.
 
-## Intake box
+After results, the email ask changes with the verdict:
 
-- **Label:** Describe your workload in plain English
-- **Help:** Name the models, what they do and rough volumes. We'll fill in the form for you, and you can correct anything we guessed.
-- **Button:** Fill in the form (loading state: "Reading…")
-- **Success:** Filled in 2 workload lines below. Check the fields marked "AI guess".
-- **Failure:** every failure ends with "You can fill in the form below instead." so the visitor is never stuck. Full list in [src/lib/intake/run.ts](src/lib/intake/run.ts).
-- **Inferred fields** carry an "AI guess" badge (text, not just colour), alongside the parser's own note on what it assumed.
+| Savings | Heading | Button |
+|---|---|---|
+| Over $1,000/month | Talk to Meterline about committed pricing | Email me the report |
+| $50–$1,000/month | Email me this report | Email me the report |
+| Under $50/month | Tell me when prices drop | Notify me |
 
-## Form
+## Social proof block
 
-- **Heading:** Your workload
-- **Help:** One line per use case. Saved in this browser, so you can come back to it.
-- **Primary button:** Calculate savings
-- **Field hints:** these state the unit, because the most common input mistake is mixing them up. "API calls, not conversations". "System prompt + context + user text". "Share of input that is identical across calls". "Share of calls that can take up to 24h".
+> **MOCKED: placeholder copy for layout only. Not shown on the live site, and not real customers.**
+>
+> "We were sending every ticket-tagging call to a frontier model. Rightsize showed us 80% of that spend was unnecessary." — *Head of Engineering, Series A support-software company (mocked)*
+>
+> "The lever chart was the first cost breakdown my CFO actually understood." — *CTO, seed-stage legal-tech startup (mocked)*
+>
+> **2,400+ workloads analysed** *(mocked figure)*
 
-## Results
+We left this off the live page on purpose. Rightsize's pitch is honesty ("you're in good shape" for small bills), and fake testimonials would undercut it. Real quotes replace these once real users give permission.
 
-- **Hero figure:** Estimated annual savings, e.g. **$49,560**, with "98% off your current bill, before any Meterline discount." Annual is the headline because it's the number a lead takes to a budget conversation. The Meterline discount is kept out of it so the headline is achievable without buying anything.
-- **Tiles:** Current monthly spend · Optimised monthly spend · With Meterline commitment
-- **Chart title:** Where the savings come from. Subtitle: "Monthly savings per lever, applied in this order so nothing is counted twice."
-- **Per line:** one sentence on why, then the top 3 options with tier, monthly cost and the trade-off (for example "requires moving to Anthropic" or "same provider, swap the model ID").
+## FAQ
 
-## Verdicts
+**Is my data stored?**
+Not while you calculate: the form is saved only in your browser, and the maths runs there too. If you use the plain-English box, your text is sent to Google's Gemini API to fill in the form; we don't keep it. A report is saved only when you share it or ask for it by email. Your email and company name are kept for follow-up and never appear on a shared report.
 
-**Over $1,000 a month in savings**
-> **You're leaving real money on the table.** Above $1,000 a month in savings, a committed-capacity deal is worth a conversation. Meterline's 20% discount on the optimised bill adds another $X a year on top of the changes above.
+**How accurate is this?**
+The prices are each provider's official list prices, with the date checked, and every one links to its source in our pricing sources. The maths is plain code, not AI, so the same inputs always give the same answer. The estimate is only as good as your volumes and token counts, and it doesn't include negotiated discounts, retries or the effort of switching. Test a recommended model on your own prompts before you move.
 
-The pitch comes after the free savings, and is sized honestly. The 20% is applied to the already-optimised bill, so the Meterline number is smaller than a vendor calculator would show. That's deliberate.
+**How do you decide a cheaper model is good enough?**
+Each model gets a quality tier per task type from published benchmark scores, with a lower bar for simple jobs like classification. We never recommend a model below the tier you choose. The rules and sources are in how we rank models.
 
-**Under $50 a month in savings**
-> **Honestly, you're in good shape.** The changes above save under $50 a month. That's probably not worth an engineer's afternoon of migration and testing. Prices fall often, so this may change.
+**I haven't launched yet and don't know my token counts. Can I still use it?**
+Yes. Describe what you plan to build and how many people will use it, and the parser estimates token counts and volumes, marking every guess so you can adjust it. It's a quick way to see what a launch will cost before you share an app with a whole class or a thousand users.
 
-Telling a visitor not to bother earns trust, and the "prices fall often" line sets up the "tell me when prices drop" signup (Day 5).
+**Why is this free?**
+Rightsize is built by Meterline, which sells discounted committed capacity for LLM APIs. Teams with large bills are who Meterline talks to, so for big savings we offer a call. For small savings we tell you not to bother, and the headline figure never includes Meterline's discount.
 
-**$50–$1,000:** no banner. The numbers speak for themselves.
-
-## Footer
-
-Estimates use published list prices. · Pricing sources · How we rank models
-
-Both link to the methodology docs in the repo, so anyone can check the numbers.
-
-## Words we avoid
-
-- "AI-powered". The AI only fills in the form; every number is deterministic.
-- "Up to X% savings". The tool shows your number, not a best case.
-- Testimonials or logos. There are none yet, and inventing them would undercut the whole pitch.
+The fourth question comes straight from the interviews: two of the three people we spoke to asked what an app would cost *before* launch ([CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md)).
