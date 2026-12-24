@@ -5,7 +5,7 @@ export function SiteHeader() {
   return (
     <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link href="/" className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+        <Link href="/" prefetch={false} className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           {SITE.name}
         </Link>
         <p className="text-sm text-slate-600 dark:text-slate-400">by Meterline</p>

@@ -43,13 +43,32 @@ async function ReportContent({ params }: Pick<PageProps<"/r/[id]">, "params">) {
         Shared {SITE.name} report · created {created} with list prices at that date
       </p>
       <ResultsView result={report.result} heading="Savings this workload could make" headingLevel="h1" />
+      <TryItYourself />
     </>
+  );
+}
+
+function TryItYourself() {
+  return (
+    <aside className="mt-10 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900 sm:p-6">
+      <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">What would your LLM bill look like?</h2>
+      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        Describe your workload in plain English and get the same breakdown in about two minutes. No sign-up.
+      </p>
+      <Link
+        href="/"
+        prefetch={false}
+        className="mt-4 inline-block rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
+      >
+        Check my numbers
+      </Link>
+    </aside>
   );
 }
 
 function ReportSkeleton() {
   return (
-    <div className="animate-pulse space-y-4" aria-busy="true" aria-label="Loading report">
+    <div className="min-h-screen animate-pulse space-y-4" aria-busy="true" aria-label="Loading report">
       <div className="h-8 w-48 rounded bg-slate-200 dark:bg-slate-800" />
       <div className="h-14 w-72 rounded bg-slate-200 dark:bg-slate-800" />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -69,18 +88,6 @@ export default function ReportPage({ params }: PageProps<"/r/[id]">) {
         <Suspense fallback={<ReportSkeleton />}>
           <ReportContent params={params} />
         </Suspense>
-        <aside className="mt-10 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900 sm:p-6">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">What would your LLM bill look like?</h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Describe your workload in plain English and get the same breakdown in about two minutes. No sign-up.
-          </p>
-          <Link
-            href="/"
-            className="mt-4 inline-block rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            Check my numbers
-          </Link>
-        </aside>
       </main>
       <SiteFooter />
     </>
